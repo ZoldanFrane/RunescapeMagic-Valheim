@@ -523,9 +523,9 @@ namespace RunescapeMagicValheim
                 SpellUIInfo info = GetSpellInfo(player, _slots[_hoveredIndex].Spell);
                 _titleText.text = info.Name.ToUpperInvariant();
 
-                string costStr = $"{info.StaminaCost} ВЫНОСЛ.";
+                string costStr = $"{info.StaminaCost} {ModLocalization.T("ui_stam")}";
                 if (info.HealthCost > 0f)
-                    costStr += $"  /  <color=#ff6666>{info.HealthCost} ОЗ</color>";
+                    costStr += $"  /  <color=#ff6666>{info.HealthCost} {ModLocalization.T("ui_hp")}</color>";
                 _costText.text = costStr;
 
                 SpellModeInfo curMode = SpellModeManager.GetCurrentModeInfo(player, _slots[_hoveredIndex].Spell);
@@ -537,18 +537,18 @@ namespace RunescapeMagicValheim
                 string reqColor = unlocked ? "#aaddaa" : "#ff5555";
 
                 string skillRu = GetSkillNameRu(info.Skill);
-                _reqText.text = $"<color={reqColor}>ТРЕБ: {skillRu} УР. {info.ReqLevel}\n(ТЕК: {info.EffectiveLevel}{bonusStr})</color>";
+                _reqText.text = $"<color={reqColor}>{ModLocalization.T("ui_req")}: {skillRu} {ModLocalization.T("ui_lv")} {info.ReqLevel}\n({ModLocalization.T("ui_cur")}: {info.EffectiveLevel}{bonusStr})</color>";
 
                 // Обновляем панель улучшений справа от колеса
                 if (_upgradesPanel != null)
                 {
-                    _upgradesHeaderTitle.text = "ОПИСАНИЕ";
-                    _upgradesHeaderSubtitle.text = $"<color=#{ColorUtility.ToHtmlStringRGB(info.Tint)}>{info.Name}</color> — {skillRu} ({info.EffectiveLevel} ур.)";
+                    _upgradesHeaderTitle.text = ModLocalization.T("ui_desc_title");
+                    _upgradesHeaderSubtitle.text = $"<color=#{ColorUtility.ToHtmlStringRGB(info.Tint)}>{info.Name}</color> — {skillRu} ({info.EffectiveLevel} {ModLocalization.T("ui_lv")})";
 
                     System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
                     // 1. Описание режимов (смена колесиком мыши)
-                    sb.AppendLine("<color=#FFD700><b>Описание режимов:</b></color> <color=#A0A0A0><i>(Смена: Колесо мыши)</i></color>");
+                    sb.AppendLine($"<color=#FFD700><b>{ModLocalization.T("ui_modes_hdr")}</b></color> <color=#A0A0A0><i>{ModLocalization.T("ui_modes_hint")}</i></color>");
                     if (SpellModeManager.Modes.TryGetValue(info.Spell, out SpellModeInfo[] modeList))
                     {
                         int activeModeIdx = SpellModeManager.GetCurrentMode(info.Spell);
@@ -568,7 +568,7 @@ namespace RunescapeMagicValheim
                             }
                             else
                             {
-                                sb.AppendLine($"   <color=#666666><b>{mInfo.Name}</b> — {mInfo.Description} <color=#FF6666>[Требуется {mInfo.ReqLevel:0} ур.]</color></color>");
+                                sb.AppendLine($"   <color=#666666><b>{mInfo.Name}</b> — {mInfo.Description} <color=#FF6666>{ModLocalization.F("ui_requires_lv", $"{mInfo.GetEffectiveReqLevel():0}")}</color></color>");
                             }
                         }
                     }
@@ -576,13 +576,13 @@ namespace RunescapeMagicValheim
                     sb.AppendLine("\n<color=#A07830>───────────────────────────────────────</color>\n");
 
                     // 2. Прогресс и улучшения
-                    sb.AppendLine("<color=#FFD700><b>Прогресс и улучшения:</b></color>");
+                    sb.AppendLine($"<color=#FFD700><b>{ModLocalization.T("ui_upgrades_hdr")}</b></color>");
                     List<SpellMilestone> milestones = GetSpellMilestones(info.Spell);
                     foreach (var m in milestones)
                     {
                         bool isMilestoneUnlocked = info.EffectiveLevel >= m.Level;
                         string colorHex = isMilestoneUnlocked ? "#FFD700" : "#707070";
-                        sb.AppendLine($"<color={colorHex}>• <b>Ур. {m.Level}:</b> {m.Description}</color>");
+                        sb.AppendLine($"<color={colorHex}>• <b>{ModLocalization.T("ui_lv")} {m.Level}:</b> {m.Description}</color>");
                     }
 
                     _upgradesContentText.text = sb.ToString().TrimEnd();
@@ -617,154 +617,170 @@ namespace RunescapeMagicValheim
             {
                 case SpellType.SpectralAxe:
                     FillSkillLevels(player, Skills.SkillType.WoodCutting, ref info);
-                    info.Name = "Призрачный топор";
+                    info.Name = ModLocalization.T("spell_axe");
                     info.IconPrefab = "AxeBronze";
                     info.Tint = new Color(0.5f, 1f, 0.9f);
-                    info.ReqLevel = 10f;
-                    info.StaminaCost = info.EffectiveLevel >= 75f ? 5f : (info.EffectiveLevel >= 35f ? 15f : 25f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.SpectralAxe, 10f);
+                    info.StaminaCost = ModConfig.GetStaminaCost(SpellType.SpectralAxe,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 5f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 35f) ? 15f : 25f));
                     info.HealthCost = 0f;
-                    float axeRadius = info.EffectiveLevel >= 55f ? 10f : 5f;
-                    info.ExtraStats = mode == 1
-                        ? $"Кусторез | Дальность: 20м | Радиус: {axeRadius}м"
-                        : $"Лесоруб | Дальность: 20м | Радиус: {axeRadius}м";
+                    float axeRadius = ModConfig.GetRadius(SpellType.SpectralAxe, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 55f) ? 10f : 5f);
+                    info.ExtraStats = ModLocalization.F("stat_range_rad", ModLocalization.T(mode == 1 ? "mode_axe_1_n" : "mode_axe_0_n"), axeRadius);
                     break;
 
                 case SpellType.Splinter:
                     FillSkillLevels(player, Skills.SkillType.WoodCutting, ref info);
-                    info.Name = "Расщепление";
+                    info.Name = ModLocalization.T("spell_splinter");
                     info.IconPrefab = "Wood";
                     info.Tint = new Color(1f, 0.85f, 0.45f);
-                    info.ReqLevel = 25f;
-                    info.StaminaCost = info.EffectiveLevel >= 75f ? 15f : 25f;
-                    info.HealthCost = (mode == 1 || info.EffectiveLevel >= 55f) ? 0f : 10f;
-                    float splRadius = info.EffectiveLevel >= 90f ? 25f : (info.EffectiveLevel >= 35f ? 15f : 10f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.Splinter, 25f);
+                    info.StaminaCost = ModConfig.GetStaminaCost(SpellType.Splinter, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 15f : 25f);
+                    info.HealthCost = ModConfig.GetHealthCost(SpellType.Splinter, (mode == 1 || info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 55f)) ? 0f : 10f);
+                    float splRadius = ModConfig.GetRadius(SpellType.Splinter,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 90f) ? 25f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 35f) ? 15f : 10f));
                     info.ExtraStats = mode == 1
-                        ? "Точечное расщепление (дерево / пенёк)"
-                        : $"Радиус расщепления: {splRadius}м";
+                        ? ModLocalization.T("stat_spl_tgt")
+                        : ModLocalization.F("stat_radius", splRadius);
                     break;
 
                 case SpellType.OreBlast:
                     FillSkillLevels(player, Skills.SkillType.Pickaxes, ref info);
-                    info.Name = "Рудный взрыв";
+                    info.Name = ModLocalization.T("spell_ore");
                     info.IconPrefab = "PickaxeIron";
                     info.Tint = new Color(0.55f, 0.85f, 1f);
-                    info.ReqLevel = 0f;
-                    float oreRadius = info.EffectiveLevel >= 75f ? 6f : (info.EffectiveLevel >= 35f ? 4f : 2f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.OreBlast, 0f);
+                    float oreRadius = ModConfig.GetRadius(SpellType.OreBlast,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 6f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 35f) ? 4f : 2f));
                     if (mode == 1) // Компактный режим
                     {
-                        info.StaminaCost = Mathf.Ceil((info.EffectiveLevel >= 55f ? 10f : 25f) * 0.5f);
+                        info.StaminaCost = Mathf.Ceil(ModConfig.GetStaminaCost(SpellType.OreBlast, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 55f) ? 10f : 25f) * 0.5f);
                         info.HealthCost = 0f;
-                        info.ExtraStats = $"Компактный радиус: {oreRadius * 0.5f:0.#}м";
+                        info.ExtraStats = ModLocalization.F("stat_compact", $"{oreRadius * 0.5f:0.#}");
                     }
                     else if (mode == 2) // Режим кирки
                     {
-                        info.StaminaCost = info.EffectiveLevel >= 55f ? 5f : 15f;
+                        info.StaminaCost = ModConfig.GetStaminaCost(SpellType.OreBlast, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 55f) ? 5f : 15f);
                         info.HealthCost = 0f;
-                        info.ExtraStats = "Точечный удар киркой";
+                        info.ExtraStats = ModLocalization.T("stat_ore_pick");
                     }
                     else
                     {
-                        info.StaminaCost = info.EffectiveLevel >= 55f ? 10f : 25f;
+                        info.StaminaCost = ModConfig.GetStaminaCost(SpellType.OreBlast, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 55f) ? 10f : 25f);
                         info.HealthCost = 0f;
-                        info.ExtraStats = $"Радиус взрыва: {oreRadius}м";
+                        info.ExtraStats = ModLocalization.F("stat_radius", oreRadius);
                     }
                     break;
 
                 case SpellType.AreaHarvest:
                     FillSkillLevels(player, Skills.SkillType.Farming, ref info);
-                    info.Name = "Сбор в радиусе";
+                    info.Name = ModLocalization.T("spell_harvest");
                     info.IconPrefab = "Cultivator";
                     info.Tint = new Color(0.75f, 1f, 0.4f);
-                    info.ReqLevel = 0f;
-                    info.StaminaCost = info.EffectiveLevel >= 75f ? 5f : (info.EffectiveLevel >= 35f ? 10f : 15f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.AreaHarvest, 0f);
+                    info.StaminaCost = ModConfig.GetStaminaCost(SpellType.AreaHarvest,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 5f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 35f) ? 10f : 15f));
                     info.HealthCost = 0f;
-                    float harvRadius = info.EffectiveLevel >= 75f ? 15f : (info.EffectiveLevel >= 20f ? 10f : 5f);
+                    float harvRadius = ModConfig.GetRadius(SpellType.AreaHarvest,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 15f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 20f) ? 10f : 5f));
                     if (mode == 1)
-                        info.ExtraStats = $"Сбор с земли в инвентарь: {harvRadius}м";
+                        info.ExtraStats = ModLocalization.F("stat_hrv_pick", harvRadius);
                     else if (mode == 2)
-                        info.ExtraStats = $"Точечный сбор одного вида: {harvRadius}м";
+                        info.ExtraStats = ModLocalization.F("stat_hrv_tgt", harvRadius);
                     else
-                        info.ExtraStats = info.EffectiveLevel >= 50f ? $"Радиус: {harvRadius}м (Автоподбор)" : $"Радиус: {harvRadius}м";
+                        info.ExtraStats = info.EffectiveLevel >= ModConfig.GetAreaHarvestPickupModeLevel()
+                            ? ModLocalization.F("stat_hrv_auto", harvRadius)
+                            : ModLocalization.F("stat_radius", harvRadius);
                     break;
 
                 case SpellType.InstantGrow:
                     FillSkillLevels(player, Skills.SkillType.Farming, ref info);
-                    info.Name = "Мгновенный рост";
+                    info.Name = ModLocalization.T("spell_grow");
                     info.IconPrefab = "Raspberries";
                     info.Tint = Color.white;
-                    info.ReqLevel = 25f;
-                    float baseGrowStam = info.EffectiveLevel >= 75f ? 15f : 30f;
-                    float baseGrowHp = info.EffectiveLevel >= 90f ? 0f : (info.EffectiveLevel >= 75f ? 5f : 15f);
-                    float growRadius = info.EffectiveLevel >= 90f ? 15f : (info.EffectiveLevel >= 50f ? 10f : 6f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.InstantGrow, 25f);
+                    float baseGrowStam = ModConfig.GetStaminaCost(SpellType.InstantGrow, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 15f : 30f);
+                    float baseGrowHp = ModConfig.GetHealthCost(SpellType.InstantGrow,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 90f) ? 0f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 5f : 15f));
+                    float growRadius = ModConfig.GetRadius(SpellType.InstantGrow,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 90f) ? 15f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 50f) ? 10f : 6f));
                     if (mode == 1)
                     {
                         info.StaminaCost = Mathf.Ceil(baseGrowStam * 0.5f);
                         info.HealthCost = Mathf.Ceil(baseGrowHp * 0.5f);
-                        info.ExtraStats = $"Компактный радиус: {growRadius * 0.5f:0.#}м";
+                        info.ExtraStats = ModLocalization.F("stat_compact", $"{growRadius * 0.5f:0.#}");
                     }
                     else if (mode == 2)
                     {
                         info.StaminaCost = Mathf.Ceil(baseGrowStam * 0.5f);
                         info.HealthCost = Mathf.Ceil(baseGrowHp * 0.5f);
-                        info.ExtraStats = $"Рост культуры одного вида: {growRadius}м";
+                        info.ExtraStats = ModLocalization.F("stat_grw_tgt", growRadius);
                     }
                     else
                     {
                         info.StaminaCost = baseGrowStam;
                         info.HealthCost = baseGrowHp;
-                        info.ExtraStats = $"Радиус роста: {growRadius}м";
+                        info.ExtraStats = ModLocalization.F("stat_radius", growRadius);
                     }
                     break;
 
                 case SpellType.InventoryRepair:
                     FillSkillLevels(player, Skills.SkillType.Crafting, ref info);
-                    info.Name = "Ремонт снаряжения";
+                    info.Name = ModLocalization.T("spell_inv_rep");
                     info.IconPrefab = "ArmorIronChest";
                     info.Tint = new Color(1f, 0.9f, 0.6f);
-                    info.ReqLevel = 10f;
-                    info.StaminaCost = info.EffectiveLevel >= 65f ? 15f : 30f;
-                    info.HealthCost = info.EffectiveLevel >= 85f ? 0f : (info.EffectiveLevel >= 65f ? 10f : 20f);
-                    int repPct = info.EffectiveLevel >= 50f ? 100 : (info.EffectiveLevel >= 40f ? 80 : (info.EffectiveLevel >= 30f ? 60 : (info.EffectiveLevel >= 20f ? 40 : 20)));
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.InventoryRepair, 10f);
+                    info.StaminaCost = ModConfig.GetStaminaCost(SpellType.InventoryRepair, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 65f) ? 15f : 30f);
+                    info.HealthCost = ModConfig.GetHealthCost(SpellType.InventoryRepair,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 85f) ? 0f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 65f) ? 10f : 20f));
+                    int repPct = info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 50f) ? 100
+                        : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 40f) ? 80
+                        : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 30f) ? 60
+                        : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 20f) ? 40 : 20)));
                     info.ExtraStats = mode == 1
-                        ? $"Сундук / стойка / союзник ({repPct}%)"
-                        : $"Свой инвентарь ({repPct}% прочности)";
+                        ? ModLocalization.F("stat_inv_tgt", repPct)
+                        : ModLocalization.F("stat_inv_self", repPct);
                     break;
 
                 case SpellType.PieceRepair:
                     FillSkillLevels(player, Skills.SkillType.Crafting, ref info);
-                    info.Name = "Ремонт построек";
+                    info.Name = ModLocalization.T("spell_piece_rep");
                     info.IconPrefab = "Hammer";
                     info.Tint = new Color(0.95f, 0.75f, 0.5f);
-                    info.ReqLevel = 0f;
-                    info.StaminaCost = info.EffectiveLevel >= 60f ? 10f : 25f;
-                    info.HealthCost = mode == 1 ? 10f : 0f;
-                    float repRadius = info.EffectiveLevel >= 80f ? 25f : (info.EffectiveLevel >= 25f ? 15f : 10f);
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.PieceRepair, 0f);
+                    info.StaminaCost = ModConfig.GetStaminaCost(SpellType.PieceRepair, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 60f) ? 10f : 25f);
+                    info.HealthCost = ModConfig.GetHealthCost(SpellType.PieceRepair, mode == 1 ? 10f : 0f);
+                    float repRadius = ModConfig.GetRadius(SpellType.PieceRepair,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 80f) ? 25f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 25f) ? 15f : 10f));
                     info.ExtraStats = mode == 1
-                        ? $"Укрепление до 150%: {repRadius}м"
-                        : $"Ремонт построек: {repRadius}м";
+                        ? ModLocalization.F("stat_prc_fort", repRadius)
+                        : ModLocalization.F("stat_prc_std", repRadius);
                     break;
 
                 case SpellType.Overdrive:
                     FillSkillLevels(player, Skills.SkillType.Crafting, ref info);
-                    info.Name = "Овердрайв механизмов";
+                    info.Name = ModLocalization.T("spell_overdrive");
                     info.IconPrefab = "SurtlingCore";
                     info.Tint = new Color(1f, 0.45f, 0.2f);
-                    info.ReqLevel = 30f;
-                    float baseOdStam = info.EffectiveLevel >= 75f ? 20f : 40f;
-                    float baseOdHp = info.EffectiveLevel >= 90f ? 0f : (info.EffectiveLevel >= 75f ? 10f : 25f);
-                    float odRadius = info.EffectiveLevel >= 60f ? 15f : 10f;
-                    string countStr = info.EffectiveLevel >= 90f ? "Всё сырьё" : (info.EffectiveLevel >= 60f ? "До 10 ед." : (info.EffectiveLevel >= 45f ? "До 5 ед." : "До 3 ед."));
+                    info.ReqLevel = ModConfig.GetRequiredLevel(SpellType.Overdrive, 30f);
+                    float baseOdStam = ModConfig.GetStaminaCost(SpellType.Overdrive, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 20f : 40f);
+                    float baseOdHp = ModConfig.GetHealthCost(SpellType.Overdrive,
+                        info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 90f) ? 0f : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 75f) ? 10f : 25f));
+                    float odRadius = ModConfig.GetRadius(SpellType.Overdrive, info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 60f) ? 15f : 10f);
+                    string countStr = info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 90f) ? ModLocalization.T("stat_all")
+                        : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 60f) ? ModLocalization.F("stat_upto", 10)
+                        : (info.EffectiveLevel >= ModConfig.ScaleMilestone(spell, 45f) ? ModLocalization.F("stat_upto", 5)
+                        : ModLocalization.F("stat_upto", 3)));
                     if (mode == 1)
                     {
                         info.StaminaCost = Mathf.Ceil(baseOdStam * 0.5f);
                         info.HealthCost = Mathf.Ceil(baseOdHp * 0.5f);
-                        info.ExtraStats = $"Точечный разгон ({countStr})";
+                        info.ExtraStats = ModLocalization.F("stat_od_tgt", countStr);
                     }
                     else
                     {
                         info.StaminaCost = baseOdStam;
                         info.HealthCost = baseOdHp;
-                        info.ExtraStats = $"Радиус: {odRadius}м ({countStr})";
+                        info.ExtraStats = ModLocalization.F("stat_od_std", odRadius, countStr);
                     }
                     break;
             }
@@ -776,10 +792,10 @@ namespace RunescapeMagicValheim
         {
             switch (skill)
             {
-                case Skills.SkillType.WoodCutting: return "РУБКА ЛЕСА";
-                case Skills.SkillType.Pickaxes: return "ШАХТЕР";
-                case Skills.SkillType.Farming: return "ЗЕМЛЕДЕЛИЕ";
-                case Skills.SkillType.Crafting: return "РЕМЕСЛО";
+                case Skills.SkillType.WoodCutting: return ModLocalization.T("skill_wood");
+                case Skills.SkillType.Pickaxes: return ModLocalization.T("skill_pick");
+                case Skills.SkillType.Farming: return ModLocalization.T("skill_farm");
+                case Skills.SkillType.Crafting: return ModLocalization.T("skill_craft");
                 default: return skill.ToString().ToUpperInvariant();
             }
         }
@@ -961,77 +977,79 @@ namespace RunescapeMagicValheim
         {
             List<SpellMilestone> list = new List<SpellMilestone>();
 
+            float M(float baseLvl) => ModConfig.ScaleMilestone(spell, baseLvl);
+
             switch (spell)
             {
                 case SpellType.SpectralAxe:
-                    list.Add(new SpellMilestone(10f, "Срубает деревья на 15м (требуется топор в инвентаре)"));
-                    list.Add(new SpellMilestone(35f, "Затраты выносливости снижены до 15"));
-                    list.Add(new SpellMilestone(55f, "Радиус срубания увеличен до 10 метров"));
-                    list.Add(new SpellMilestone(75f, "Затраты выносливости снижены до 5"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 10f), ModLocalization.T("ms_axe_1")));
+                    list.Add(new SpellMilestone(M(35f), ModLocalization.T("ms_axe_2")));
+                    list.Add(new SpellMilestone(M(55f), ModLocalization.T("ms_axe_3")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_axe_4")));
                     break;
 
                 case SpellType.Splinter:
-                    list.Add(new SpellMilestone(25f, "Расщепляет бревна в радиусе 10м (требуется топор в инвентаре)"));
-                    list.Add(new SpellMilestone(35f, "Радиус расщепления увеличен до 15 метров"));
-                    list.Add(new SpellMilestone(55f, "Затраты здоровья убраны (0 ОЗ)"));
-                    list.Add(new SpellMilestone(75f, "Затраты выносливости снижены до 15"));
-                    list.Add(new SpellMilestone(90f, "Радиус расщепления увеличен до 25 метров"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 25f), ModLocalization.T("ms_spl_1")));
+                    list.Add(new SpellMilestone(M(35f), ModLocalization.T("ms_spl_2")));
+                    list.Add(new SpellMilestone(M(55f), ModLocalization.T("ms_spl_3")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_spl_4")));
+                    list.Add(new SpellMilestone(M(90f), ModLocalization.T("ms_spl_5")));
                     break;
 
                 case SpellType.OreBlast:
-                    list.Add(new SpellMilestone(0f, "Добыча камней в радиусе 2м (требуется кирка в инвентаре)"));
-                    list.Add(new SpellMilestone(10f, "Добыча меди и олова (любая кирка)"));
-                    list.Add(new SpellMilestone(20f, "Добыча железа (бронзовая кирка или лучше)"));
-                    list.Add(new SpellMilestone(30f, "Добыча серебра и обсидиана (железная кирка или лучше)"));
-                    list.Add(new SpellMilestone(35f, "Радиус взрыва увеличен до 4 метров"));
-                    list.Add(new SpellMilestone(40f, "Добыча черного мрамора (кирка из черного металла+)"));
-                    list.Add(new SpellMilestone(50f, "Добыча огнеметалла (пепловая кирка)"));
-                    list.Add(new SpellMilestone(55f, "Затраты выносливости снижены до 10"));
-                    list.Add(new SpellMilestone(60f, "Добыча редких руд и льда"));
-                    list.Add(new SpellMilestone(75f, "Радиус взрыва увеличен до 6 метров"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 0f), ModLocalization.T("ms_ore_1")));
+                    list.Add(new SpellMilestone(M(10f), ModLocalization.T("ms_ore_2")));
+                    list.Add(new SpellMilestone(M(20f), ModLocalization.T("ms_ore_3")));
+                    list.Add(new SpellMilestone(M(30f), ModLocalization.T("ms_ore_4")));
+                    list.Add(new SpellMilestone(M(35f), ModLocalization.T("ms_ore_5")));
+                    list.Add(new SpellMilestone(M(40f), ModLocalization.T("ms_ore_6")));
+                    list.Add(new SpellMilestone(M(50f), ModLocalization.T("ms_ore_7")));
+                    list.Add(new SpellMilestone(M(55f), ModLocalization.T("ms_ore_8")));
+                    list.Add(new SpellMilestone(M(60f), ModLocalization.T("ms_ore_9")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_ore_10")));
                     break;
 
                 case SpellType.AreaHarvest:
-                    list.Add(new SpellMilestone(0f, "Сбор растений и ягод в радиусе 5м (15 выносливости)"));
-                    list.Add(new SpellMilestone(20f, "Радиус сбора увеличен до 10 метров"));
-                    list.Add(new SpellMilestone(35f, "Затраты выносливости снижены до 10"));
-                    list.Add(new SpellMilestone(50f, "Автосбор ресурсов сразу в инвентарь"));
-                    list.Add(new SpellMilestone(75f, "Радиус увеличен до 15м, затраты снижены до 5"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 0f), ModLocalization.T("ms_hrv_1")));
+                    list.Add(new SpellMilestone(M(20f), ModLocalization.T("ms_hrv_2")));
+                    list.Add(new SpellMilestone(M(35f), ModLocalization.T("ms_hrv_3")));
+                    list.Add(new SpellMilestone(ModConfig.GetAreaHarvestPickupModeLevel(), ModLocalization.T("ms_hrv_4")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_hrv_5")));
                     break;
 
                 case SpellType.InstantGrow:
-                    list.Add(new SpellMilestone(25f, "Рост овощей и саженцев (Радиус: 6м, 30 вын., 15 ОЗ)"));
-                    list.Add(new SpellMilestone(40f, "Выращивание ячменя, льна, берез и дубов"));
-                    list.Add(new SpellMilestone(50f, "Радиус мгновенного роста увеличен до 10 метров"));
-                    list.Add(new SpellMilestone(60f, "Выращивание маг-грибов, паффов и пеплоносца"));
-                    list.Add(new SpellMilestone(75f, "Затраты снижены до 15 выносливости и 5 ОЗ"));
-                    list.Add(new SpellMilestone(90f, "Радиус 15м, затраты здоровья убраны (0 ОЗ)"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 25f), ModLocalization.T("ms_grw_1")));
+                    list.Add(new SpellMilestone(M(40f), ModLocalization.T("ms_grw_2")));
+                    list.Add(new SpellMilestone(M(50f), ModLocalization.T("ms_grw_3")));
+                    list.Add(new SpellMilestone(M(60f), ModLocalization.T("ms_grw_4")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_grw_5")));
+                    list.Add(new SpellMilestone(M(90f), ModLocalization.T("ms_grw_6")));
                     break;
 
                 case SpellType.InventoryRepair:
-                    list.Add(new SpellMilestone(10f, "Починка любого снаряжения на 20% (30 вын., 20 ОЗ)"));
-                    list.Add(new SpellMilestone(20f, "Починка любого снаряжения на 40% прочности"));
-                    list.Add(new SpellMilestone(30f, "Починка любого снаряжения на 60% прочности"));
-                    list.Add(new SpellMilestone(40f, "Починка любого снаряжения на 80% прочности"));
-                    list.Add(new SpellMilestone(50f, "Полная починка любого снаряжения на 100% за применение"));
-                    list.Add(new SpellMilestone(65f, "Затраты снижены до 15 выносливости и 10 ОЗ"));
-                    list.Add(new SpellMilestone(85f, "Затраты здоровья убраны (0 ОЗ)"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 10f), ModLocalization.T("ms_inv_1")));
+                    list.Add(new SpellMilestone(M(20f), ModLocalization.T("ms_inv_2")));
+                    list.Add(new SpellMilestone(M(30f), ModLocalization.T("ms_inv_3")));
+                    list.Add(new SpellMilestone(M(40f), ModLocalization.T("ms_inv_4")));
+                    list.Add(new SpellMilestone(M(50f), ModLocalization.T("ms_inv_5")));
+                    list.Add(new SpellMilestone(M(65f), ModLocalization.T("ms_inv_6")));
+                    list.Add(new SpellMilestone(M(85f), ModLocalization.T("ms_inv_7")));
                     break;
 
                 case SpellType.PieceRepair:
-                    list.Add(new SpellMilestone(0f, "Ремонт построек в радиусе 10м (25 вын., нужен верстак)"));
-                    list.Add(new SpellMilestone(25f, "Радиус ремонта увеличен до 15 метров"));
-                    list.Add(new SpellMilestone(40f, "Ремонт построек без наличия верстака рядом"));
-                    list.Add(new SpellMilestone(60f, "Затраты выносливости снижены до 10"));
-                    list.Add(new SpellMilestone(80f, "Радиус ремонта увеличен до 25 метров"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 0f), ModLocalization.T("ms_prc_1")));
+                    list.Add(new SpellMilestone(M(25f), ModLocalization.T("ms_prc_2")));
+                    list.Add(new SpellMilestone(M(40f), ModLocalization.T("ms_prc_3")));
+                    list.Add(new SpellMilestone(M(60f), ModLocalization.T("ms_prc_4")));
+                    list.Add(new SpellMilestone(M(80f), ModLocalization.T("ms_prc_5")));
                     break;
 
                 case SpellType.Overdrive:
-                    list.Add(new SpellMilestone(30f, "Переработка 3 ед. сырья в механизмах 10м (40 вын., 25 ОЗ)"));
-                    list.Add(new SpellMilestone(45f, "Мгновенная переработка до 5 ед. сырья"));
-                    list.Add(new SpellMilestone(60f, "Радиус 15м, переработка до 10 ед. сырья"));
-                    list.Add(new SpellMilestone(75f, "Затраты снижены до 20 выносливости и 10 ОЗ"));
-                    list.Add(new SpellMilestone(90f, "Радиус 15м, переработка ВСЕГО сырья без затрат ОЗ"));
+                    list.Add(new SpellMilestone(ModConfig.GetRequiredLevel(spell, 30f), ModLocalization.T("ms_od_1")));
+                    list.Add(new SpellMilestone(M(45f), ModLocalization.T("ms_od_2")));
+                    list.Add(new SpellMilestone(M(60f), ModLocalization.T("ms_od_3")));
+                    list.Add(new SpellMilestone(M(75f), ModLocalization.T("ms_od_4")));
+                    list.Add(new SpellMilestone(M(90f), ModLocalization.T("ms_od_5")));
                     break;
             }
 

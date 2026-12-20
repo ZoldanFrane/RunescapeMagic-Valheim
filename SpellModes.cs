@@ -6,24 +6,36 @@ namespace RunescapeMagicValheim
     public struct SpellModeInfo
     {
         public int ModeIndex;
-        public string Name;
-        public string Description;
+        private readonly string _nameKey;
+        private readonly string _descKey;
+        public string Name => ModLocalization.T(_nameKey);
+        public string Description => ModLocalization.T(_descKey);
         public float ReqLevel;
         public Skills.SkillType Skill;
 
-        public SpellModeInfo(int modeIndex, string name, string description, float reqLevel = 0f, Skills.SkillType skill = Skills.SkillType.None)
+        public SpellModeInfo(int modeIndex, string nameKey, string descKey, float reqLevel = 0f, Skills.SkillType skill = Skills.SkillType.None)
         {
             ModeIndex = modeIndex;
-            Name = name;
-            Description = description;
+            _nameKey = nameKey;
+            _descKey = descKey;
             ReqLevel = reqLevel;
             Skill = skill;
         }
 
+        public float GetEffectiveReqLevel()
+        {
+            if (Skill == Skills.SkillType.Farming && ModeIndex == 1 && ReqLevel > 0f)
+                return ModConfig.GetAreaHarvestPickupModeLevel();
+            if (Skill == Skills.SkillType.Crafting && ModeIndex == 1 && ReqLevel > 0f)
+                return ModConfig.GetPieceRepairFortifyModeLevel();
+            return ReqLevel;
+        }
+
         public bool IsUnlocked(Player player)
         {
-            if (ReqLevel <= 0f || Skill == Skills.SkillType.None) return true;
-            return RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skill) >= ReqLevel;
+            float req = GetEffectiveReqLevel();
+            if (req <= 0f || Skill == Skills.SkillType.None) return true;
+            return RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skill) >= req;
         }
     }
 
@@ -36,60 +48,60 @@ namespace RunescapeMagicValheim
             {
                 SpellType.SpectralAxe, new[]
                 {
-                    new SpellModeInfo(0, "Режим лесоруба", "Срубает только целые стоячие деревья"),
-                    new SpellModeInfo(1, "Режим кустореза", "Срубает кустарники, молодняк и старые декоративные стволы (не трогает деревья и пни)")
+                    new SpellModeInfo(0, "mode_axe_0_n", "mode_axe_0_d"),
+                    new SpellModeInfo(1, "mode_axe_1_n", "mode_axe_1_d")
                 }
             },
             {
                 SpellType.Splinter, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный режим", "Расщепляет бревна в полном радиусе действия"),
-                    new SpellModeInfo(1, "Точечный режим", "Расщепляет выбранное бревно или пенёк под прицелом (без затрат здоровья)")
+                    new SpellModeInfo(0, "mode_spl_0_n", "mode_spl_0_d"),
+                    new SpellModeInfo(1, "mode_spl_1_n", "mode_spl_1_d")
                 }
             },
             {
                 SpellType.OreBlast, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный режим", "Подрывает рудные жилы и валуны в полном радиусе"),
-                    new SpellModeInfo(1, "Компактный режим", "Уменьшенный вдвое радиус взрыва и сниженный вдвое расход выносливости"),
-                    new SpellModeInfo(2, "Режим кирки", "Точечный удар по жиле под прицелом (15 выносливости на старте, 5 на 55 ур.)")
+                    new SpellModeInfo(0, "mode_ore_0_n", "mode_ore_0_d"),
+                    new SpellModeInfo(1, "mode_ore_1_n", "mode_ore_1_d"),
+                    new SpellModeInfo(2, "mode_ore_2_n", "mode_ore_2_d")
                 }
             },
             {
                 SpellType.AreaHarvest, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный режим", "Собирает все спелые культуры, ягоды и грибы в радиусе"),
-                    new SpellModeInfo(1, "Режим подбора", "Собирает только лежащие на земле ресурсы прямо в инвентарь", 50f, Skills.SkillType.Farming),
-                    new SpellModeInfo(2, "Точечный сбор", "Собирает только урожай или лежащие предметы того вида, на который наведен прицел")
+                    new SpellModeInfo(0, "mode_hrv_0_n", "mode_hrv_0_d"),
+                    new SpellModeInfo(1, "mode_hrv_1_n", "mode_hrv_1_d", 50f, Skills.SkillType.Farming),
+                    new SpellModeInfo(2, "mode_hrv_2_n", "mode_hrv_2_d")
                 }
             },
             {
                 SpellType.InstantGrow, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный режим", "Мгновенно ускоряет рост всех культур и саженцев в радиусе"),
-                    new SpellModeInfo(1, "Компактный режим", "Уменьшенный вдвое радиус роста (расход ресурсов уменьшен вдвое)"),
-                    new SpellModeInfo(2, "Точечный рост", "Ускоряет рост только саженцев того вида, на который наведен прицел (расход уменьшен вдвое)")
+                    new SpellModeInfo(0, "mode_grw_0_n", "mode_grw_0_d"),
+                    new SpellModeInfo(1, "mode_grw_1_n", "mode_grw_1_d"),
+                    new SpellModeInfo(2, "mode_grw_2_n", "mode_grw_2_d")
                 }
             },
             {
                 SpellType.InventoryRepair, new[]
                 {
-                    new SpellModeInfo(0, "Свой инвентарь", "Чинит экипировку и инструменты в вашем инвентаре"),
-                    new SpellModeInfo(1, "Режим прицела", "Чинит вещи в сундуке, на стойке для брони/предметов или у союзника под прицелом")
+                    new SpellModeInfo(0, "mode_inv_0_n", "mode_inv_0_d"),
+                    new SpellModeInfo(1, "mode_inv_1_n", "mode_inv_1_d")
                 }
             },
             {
                 SpellType.PieceRepair, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный ремонт", "Восстанавливает прочность поврежденных построек до 100%"),
-                    new SpellModeInfo(1, "Режим укрепления", "Временно поднимает прочность построек до 150% (+50% щит, расход 10 HP)", 50f, Skills.SkillType.Crafting)
+                    new SpellModeInfo(0, "mode_prc_0_n", "mode_prc_0_d"),
+                    new SpellModeInfo(1, "mode_prc_1_n", "mode_prc_1_d", 50f, Skills.SkillType.Crafting)
                 }
             },
             {
                 SpellType.Overdrive, new[]
                 {
-                    new SpellModeInfo(0, "Стандартный режим", "Перегружает все печи и механизмы в радиусе действия"),
-                    new SpellModeInfo(1, "Точечный разгон", "Перегружает только ту станцию, на которую направлен прицел (расход уменьшен вдвое)")
+                    new SpellModeInfo(0, "mode_od_0_n", "mode_od_0_d"),
+                    new SpellModeInfo(1, "mode_od_1_n", "mode_od_1_d")
                 }
             }
         };
@@ -104,7 +116,7 @@ namespace RunescapeMagicValheim
         public static SpellModeInfo GetCurrentModeInfo(Player player, SpellType spell)
         {
             if (!Modes.TryGetValue(spell, out SpellModeInfo[] list) || list.Length == 0)
-                return new SpellModeInfo(0, "Стандартный режим", "");
+                return new SpellModeInfo(0, "mode_spl_0_n", "");
 
             int cur = GetCurrentMode(spell);
             if (cur < 0 || cur >= list.Length) cur = 0;
@@ -137,7 +149,7 @@ namespace RunescapeMagicValheim
                 int checkIdx = (cur + direction + count) % count;
                 if (!list[checkIdx].IsUnlocked(player))
                 {
-                    player.Message(MessageHud.MessageType.Center, $"{list[checkIdx].Name} открывается на {list[checkIdx].ReqLevel} уровне навыка!");
+                    player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_mode_locked", list[checkIdx].Name, list[checkIdx].GetEffectiveReqLevel()));
                     break;
                 }
             }

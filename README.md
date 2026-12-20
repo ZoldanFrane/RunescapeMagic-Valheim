@@ -291,59 +291,9 @@ Each spell features specialized operational modes designed for precise Viking ut
 
 ## Version History / История изменений
 
-### v1.1.3
-- **Multiplayer Fix / Исправление мультиплеера:**
-  - **EN:** Fixed `ArgumentException: An item with the same key has already been added` crash when joining a multiplayer server. The RPC handler `RPC_RunescapeRepairInventory` was being registered multiple times via `ZRoutedRpc.Register` during repeated `Player.Awake` calls (e.g., when connecting to a friend's server). Added duplicate registration guard with automatic reset on world change/disconnect.
-  - **RU:** Исправлен краш `ArgumentException: An item with the same key has already been added` при входе на мультиплеерный сервер. Обработчик RPC `RPC_RunescapeRepairInventory` регистрировался повторно через `ZRoutedRpc.Register` при каждом вызове `Player.Awake` (например, при подключении к серверу друга). Добавлена защита от дублирования с автоматическим сбросом при смене мира / дисконнекте.
+See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
 
-### v1.1.2
-- **Area Harvest (Targeted Crop Mode / Точечный сбор):**
-  - **EN:** Fixed an issue where modded SeedBeds (`blacks7ar-SeedBed`) were harvested regardless of planted crop type in Mode 2 (Selective/Targeted Harvest). SeedBeds now inspect their planted seed/crop and only harvest if they match the targeted crop. Aiming directly at SeedBeds in Mode 2 is also fully supported. (Fixes #3)
-  - **RU:** Исправлена ошибка, из-за которой в Режиме 2 (точечный/селективный сбор) собирались модовые рассадницы SeedBed независимо от того, что на них растет. Теперь рассадницы проверяют посаженную культуру и собираются только при совпадении с выбранной. Также добавлена возможность целиться непосредственно в рассадницу. (Исправляет #3)
-- **Spectral Axe (Brushcutter Mode / Кусторез):**
-  - **EN:** Fixed shrubs, bushes, undergrowth, and young beech trees (`Beech_small1`, `Beech_small2`) not being damaged. Removed premature local `ClaimOwnership` calls that disrupted Valheim's network damage RPC routing, added both chop and slash damage, and properly set hit direction. Rocks and mature trees remain completely protected. (Fixes #4)
-  - **RU:** Исправлена ошибка, из-за которой кусторез не срезал кусты и молодой бук (`Beech_small1`, `Beech_small2`). Убран преждевременный локальный вызов `ClaimOwnership`, нарушавший доставку сетевого RPC-урона в Valheim, добавлен режущий и рубящий урон, а также вектор направления удара. Камни и взрослые деревья по-прежнему надежно защищены. (Исправляет #4)
-
-### v1.1.1
-- **Targeted Splinter Fix:** Strictly restricted Targeted Splinter to fallen tree logs (`TreeLog`) and tree stumps (`Destructible` stubs). Prohibited accidental destruction of rocks, mineral veins, bushes, shrubs, and standing trees.
-- **Tool Tier Check:** Added axe tool tier check for chopping stumps in Targeted Splinter mode.
-
-### v1.1.0 (Spell Modes Update)
-- **New Feature: Spell Modes System (Режимы заклинаний):**
-  - Added operational modes across all 8 spells (Lumberjack / Brushcutter, Standard / Targeted Splinter, Standard / Compact / Pickaxe Strike, Standard / Ground Pickup / Selective Crop Harvest, Standard / Compact / Selective Growth, Self / Remote Container & Ally Equipment Repair, 100% Repair / +50% Fortification Overshield, Standard / Targeted Furnace Overdrive).
-  - Mode switching enabled via **Mouse Wheel** while holding **Right Click (RMB)**.
-  - Added new **Top Mode Plate HUD** at top-center screen with dynamic live tracking of current/hovered spell mode.
-  - Overhauled right-side radial menu info panel to showcase detailed mode breakdown, controls hint, and dynamic level progression.
-- **Improvements & Fixes:**
-  - Refined Brushcutter mode to clear shrubs, bushes, undergrowth, and young beech/birch saplings while strictly protecting rocks, mineral veins, adult trees, and stumps.
-  - Health cost removed in Targeted Splinter mode (0 HP, normal stamina cost applies).
-  - Added remote network RPC `RPC_RunescapeRepairInventory` for repairing other players' inventories seamlessly in multiplayer.
-  - Fixed Fortification overshield repair logic and piece health bounds.
-  - Refined Ground Pickup mode to only collect loose ground items without harvesting plants.
-
-### v1.0.6
-- **OdinShip Compatibility:** Added full overdrive support for the OdinShip Fish Press with automatic fish oil processing.
-- **Area Harvest Fixes:** Fixed ground item pickup logic and excluded live swimming fish and fish items from magical harvest.
-
-### v1.0.5
-- **Instant Grow Stability:** Fixed `DateTime` serialization/deserialization exceptions on crops.
-- **SeedBed Integration:** Added native support for `blacks7ar-SeedBed` germination frames.
-- **Fair XP Overhaul:** Replaced static XP gains with formula tied to minimum required tool hits.
-
-### v1.0.4
-- **Security & Moderation Compliance:** Replaced low-level image loading with pure reflection for `ImageConversion.LoadImage`.
-
-### v1.0.3
-- **Overdrive Balance:** Fixed furnace, smelter, and kiln fuel/coal consumption so resources are fairly deducted during instant batch processing.
-
-### v1.0.2
-- **UI Enhancements:** Polished radial menu sector highlights, icon alignment, and text wrapping.
-
-### v1.0.1
-- **Multiplayer Synchronization:** Added `ClaimOwnership` calls across all world interactions to guarantee host/client sync on dedicated servers.
-
-### v1.0.0
-- **Initial Release:** Initial public launch of Runescape Magic in Valheim with Magic Wand, Runic Radial Menu, and 8 core spells.
+Полный список изменений доступен в файле [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

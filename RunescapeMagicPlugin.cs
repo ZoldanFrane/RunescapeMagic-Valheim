@@ -27,7 +27,7 @@ namespace RunescapeMagicValheim
     {
         public const string PluginGUID = "com.custom.runescapemagicvalheim";
         public const string PluginName = "Runescape Magic in Valheim";
-        public const string PluginVersion = "1.1.3";
+        public const string PluginVersion = "1.2.0";
 
         internal static ManualLogSource Log;
         internal static RunescapeMagicPlugin Instance;
@@ -43,6 +43,7 @@ namespace RunescapeMagicValheim
 
             try
             {
+                ModConfig.Init(Config);
                 _harmony.PatchAll(Assembly.GetExecutingAssembly());
                 TryPatchSeedBedMod(_harmony);
                 Log.LogInfo($"{PluginName} v{PluginVersion} успешно загружен!");
@@ -86,6 +87,11 @@ namespace RunescapeMagicValheim
             }
         }
 
+        private void Update()
+        {
+            ModConfig.Tick(Time.unscaledDeltaTime);
+        }
+
         private void OnDestroy()
         {
             _harmony.UnpatchSelf();
@@ -116,7 +122,7 @@ namespace RunescapeMagicValheim
 
             if (staminaCost > 0f && !player.HaveStamina(staminaCost))
             {
-                player.Message(MessageHud.MessageType.Center, "$msg_notenoughstamina");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_no_stam", staminaCost));
                 return false;
             }
 
@@ -124,7 +130,7 @@ namespace RunescapeMagicValheim
             {
                 if (player.GetHealth() <= healthCost)
                 {
-                    player.Message(MessageHud.MessageType.Center, "Недостаточно здоровья для сотворения заклинания!");
+                    player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_no_hp", healthCost));
                     return false;
                 }
             }
@@ -306,6 +312,7 @@ namespace RunescapeMagicValheim
             // При выходе из мира / дисконнекте ZRoutedRpc.instance пересоздаётся,
             // поэтому сбрасываем флаг, чтобы RPC зарегистрировался заново при следующем входе.
             PlayerRpcPatches.ResetRegistration();
+            ModConfig.ResetSync();
         }
     }
 
@@ -370,7 +377,7 @@ namespace RunescapeMagicValheim
                         if (repaired > 0)
                         {
                             SpellMechanics.PlayRepairSound(Player.m_localPlayer.transform.position);
-                            Player.m_localPlayer.Message(MessageHud.MessageType.Center, $"{casterName} восстановил прочность вашего снаряжения!");
+                            Player.m_localPlayer.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_repaired_by", casterName));
                         }
                     });
                     s_rpcRegistered = true;
@@ -380,6 +387,8 @@ namespace RunescapeMagicValheim
             {
                 RunescapeMagicPlugin.Log?.LogWarning($"[RunescapeMagic] Failed to register RPC_RunescapeRepairInventory: {ex.Message}");
             }
+
+            ModConfig.RegisterRpcs();
         }
 
         /// <summary>
@@ -628,14 +637,16 @@ namespace RunescapeMagicValheim
             }
 
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.WoodCutting);
-            if (level < 10f)
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.SpectralAxe, 10f);
+            if (level < reqLvl)
             {
-                player.Message(MessageHud.MessageType.Center, $"Требуется 10 ур. Рубки леса (текущий: {level})");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_wood"), reqLvl, level));
                 return;
             }
 
-            float staminaCost = level >= 75f ? 5f : (level >= 35f ? 15f : 25f);
-            float radius = level >= 55f ? 10f : 5f;
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.SpectralAxe,
+                level >= ModConfig.ScaleMilestone(SpellType.SpectralAxe, 75f) ? 5f : (level >= ModConfig.ScaleMilestone(SpellType.SpectralAxe, 35f) ? 15f : 25f));
+            float radius = ModConfig.GetRadius(SpellType.SpectralAxe, level >= ModConfig.ScaleMilestone(SpellType.SpectralAxe, 55f) ? 10f : 5f);
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, 0f))
                 return;
@@ -1068,16 +1079,18 @@ namespace RunescapeMagicValheim
             }
 
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.WoodCutting);
-            if (level < 25f)
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.Splinter, 25f);
+            if (level < reqLvl)
             {
-                player.Message(MessageHud.MessageType.Center, $"Требуется 25 ур. Рубки леса (текущий: {level})");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_wood"), reqLvl, level));
                 return;
             }
 
             int mode = SpellModeManager.GetCurrentMode(SpellType.Splinter);
-            float radius = level >= 90f ? 25f : (level >= 35f ? 15f : 10f);
-            float staminaCost = level >= 75f ? 15f : 25f;
-            float healthCost = (mode == 1 || level >= 55f) ? 0f : 10f; // В точечном режиме расход здоровья полностью убирается
+            float radius = ModConfig.GetRadius(SpellType.Splinter,
+                level >= ModConfig.ScaleMilestone(SpellType.Splinter, 90f) ? 25f : (level >= ModConfig.ScaleMilestone(SpellType.Splinter, 35f) ? 15f : 10f));
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.Splinter, level >= ModConfig.ScaleMilestone(SpellType.Splinter, 75f) ? 15f : 25f);
+            float healthCost = ModConfig.GetHealthCost(SpellType.Splinter, (mode == 1 || level >= ModConfig.ScaleMilestone(SpellType.Splinter, 55f)) ? 0f : 10f); // В точечном режиме расход здоровья полностью убирается
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, healthCost))
                 return;
@@ -1364,9 +1377,16 @@ namespace RunescapeMagicValheim
             }
 
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Pickaxes);
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.OreBlast, 0f);
+            if (level < reqLvl)
+            {
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_pick"), reqLvl, level));
+                return;
+            }
             int mode = SpellModeManager.GetCurrentMode(SpellType.OreBlast);
-            float radius = level >= 75f ? 6f : (level >= 35f ? 4f : 2f);
-            float staminaCost = level >= 55f ? 10f : 25f;
+            float radius = ModConfig.GetRadius(SpellType.OreBlast,
+                level >= ModConfig.ScaleMilestone(SpellType.OreBlast, 75f) ? 6f : (level >= ModConfig.ScaleMilestone(SpellType.OreBlast, 35f) ? 4f : 2f));
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.OreBlast, level >= ModConfig.ScaleMilestone(SpellType.OreBlast, 55f) ? 10f : 25f);
 
             if (mode == 1) // Компактный режим: уменьшенный вдвое радиус и расход
             {
@@ -1375,7 +1395,7 @@ namespace RunescapeMagicValheim
             }
             else if (mode == 2) // Режим кирки: точечное разрушение (15 на старте, 5 на 55 ур.)
             {
-                staminaCost = level >= 55f ? 5f : 15f;
+                staminaCost = ModConfig.GetStaminaCost(SpellType.OreBlast, level >= ModConfig.ScaleMilestone(SpellType.OreBlast, 55f) ? 5f : 15f);
             }
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, 0f))
@@ -1892,10 +1912,18 @@ namespace RunescapeMagicValheim
         public static void CastAreaHarvest(Player player)
         {
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Farming);
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.AreaHarvest, 0f);
+            if (level < reqLvl)
+            {
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_farm"), reqLvl, level));
+                return;
+            }
             int mode = SpellModeManager.GetCurrentMode(SpellType.AreaHarvest);
-            float radius = level >= 75f ? 15f : (level >= 20f ? 10f : 5f);
-            float staminaCost = level >= 75f ? 5f : (level >= 35f ? 10f : 15f);
-            bool autoPickup = level >= 50f;
+            float radius = ModConfig.GetRadius(SpellType.AreaHarvest,
+                level >= ModConfig.ScaleMilestone(SpellType.AreaHarvest, 75f) ? 15f : (level >= ModConfig.ScaleMilestone(SpellType.AreaHarvest, 20f) ? 10f : 5f));
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.AreaHarvest,
+                level >= ModConfig.ScaleMilestone(SpellType.AreaHarvest, 75f) ? 5f : (level >= ModConfig.ScaleMilestone(SpellType.AreaHarvest, 35f) ? 10f : 15f));
+            bool autoPickup = level >= ModConfig.GetAreaHarvestPickupModeLevel();
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, 0f))
                 return;
@@ -2505,16 +2533,19 @@ namespace RunescapeMagicValheim
         public static void CastInstantGrow(Player player)
         {
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Farming);
-            if (level < 25f)
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.InstantGrow, 25f);
+            if (level < reqLvl)
             {
-                player.Message(MessageHud.MessageType.Center, $"Требуется 25 ур. Земледелия (текущий: {level})");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_farm"), reqLvl, level));
                 return;
             }
 
             int mode = SpellModeManager.GetCurrentMode(SpellType.InstantGrow);
-            float radius = level >= 90f ? 15f : (level >= 50f ? 10f : 6f);
-            float staminaCost = level >= 75f ? 15f : 30f;
-            float healthCost = level >= 90f ? 0f : (level >= 75f ? 5f : 15f);
+            float radius = ModConfig.GetRadius(SpellType.InstantGrow,
+                level >= ModConfig.ScaleMilestone(SpellType.InstantGrow, 90f) ? 15f : (level >= ModConfig.ScaleMilestone(SpellType.InstantGrow, 50f) ? 10f : 6f));
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.InstantGrow, level >= ModConfig.ScaleMilestone(SpellType.InstantGrow, 75f) ? 15f : 30f);
+            float healthCost = ModConfig.GetHealthCost(SpellType.InstantGrow,
+                level >= ModConfig.ScaleMilestone(SpellType.InstantGrow, 90f) ? 0f : (level >= ModConfig.ScaleMilestone(SpellType.InstantGrow, 75f) ? 5f : 15f));
 
             if (mode == 1) // Компактный режим: уменьшенный вдвое радиус и расход
             {
@@ -2767,15 +2798,17 @@ namespace RunescapeMagicValheim
         public static void CastInventoryRepair(Player player)
         {
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Crafting);
-            if (level < 10f)
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.InventoryRepair, 10f);
+            if (level < reqLvl)
             {
-                player.Message(MessageHud.MessageType.Center, $"Требуется 10 ур. Ремесла (текущий: {level})");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_craft"), reqLvl, level));
                 return;
             }
 
             int mode = SpellModeManager.GetCurrentMode(SpellType.InventoryRepair);
-            float staminaCost = level >= 65f ? 15f : 30f;
-            float healthCost = level >= 85f ? 0f : (level >= 65f ? 10f : 20f);
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.InventoryRepair, level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 65f) ? 15f : 30f);
+            float healthCost = ModConfig.GetHealthCost(SpellType.InventoryRepair,
+                level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 85f) ? 0f : (level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 65f) ? 10f : 20f));
 
             // Процент починки от уровня Ремесла:
             // 10 ур. -> 20%
@@ -2784,10 +2817,10 @@ namespace RunescapeMagicValheim
             // 40 ур. -> 80%
             // 50+ ур. -> 100%
             float repairRatio;
-            if (level >= 50f) repairRatio = 1.0f;
-            else if (level >= 40f) repairRatio = 0.8f;
-            else if (level >= 30f) repairRatio = 0.6f;
-            else if (level >= 20f) repairRatio = 0.4f;
+            if (level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 50f)) repairRatio = 1.0f;
+            else if (level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 40f)) repairRatio = 0.8f;
+            else if (level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 30f)) repairRatio = 0.6f;
+            else if (level >= ModConfig.ScaleMilestone(SpellType.InventoryRepair, 20f)) repairRatio = 0.4f;
             else repairRatio = 0.2f;
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, healthCost))
@@ -2953,11 +2986,18 @@ namespace RunescapeMagicValheim
         public static void CastPieceRepair(Player player)
         {
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Crafting);
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.PieceRepair, 0f);
+            if (level < reqLvl)
+            {
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_craft"), reqLvl, level));
+                return;
+            }
             int mode = SpellModeManager.GetCurrentMode(SpellType.PieceRepair);
-            float radius = level >= 80f ? 25f : (level >= 25f ? 15f : 10f);
-            float staminaCost = level >= 60f ? 10f : 25f;
-            float healthCost = (mode == 1) ? 10f : 0f; // В режиме укрепления расходует 10 HP
-            bool ignoreStation = level >= 40f;
+            float radius = ModConfig.GetRadius(SpellType.PieceRepair,
+                level >= ModConfig.ScaleMilestone(SpellType.PieceRepair, 80f) ? 25f : (level >= ModConfig.ScaleMilestone(SpellType.PieceRepair, 25f) ? 15f : 10f));
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.PieceRepair, level >= ModConfig.ScaleMilestone(SpellType.PieceRepair, 60f) ? 10f : 25f);
+            float healthCost = ModConfig.GetHealthCost(SpellType.PieceRepair, (mode == 1) ? 10f : 0f); // В режиме укрепления расходует 10 HP
+            bool ignoreStation = level >= ModConfig.ScaleMilestone(SpellType.PieceRepair, 40f);
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, healthCost))
                 return;
@@ -3105,16 +3145,18 @@ namespace RunescapeMagicValheim
         public static void CastOverdrive(Player player)
         {
             float level = RunescapeMagicPlugin.GetEffectiveSkillLevel(player, Skills.SkillType.Crafting);
-            if (level < 30f)
+            float reqLvl = ModConfig.GetRequiredLevel(SpellType.Overdrive, 30f);
+            if (level < reqLvl)
             {
-                player.Message(MessageHud.MessageType.Center, $"Требуется 30 ур. Ремесла (текущий: {level})");
+                player.Message(MessageHud.MessageType.Center, ModLocalization.F("msg_req_skill", ModLocalization.T("skill_craft"), reqLvl, level));
                 return;
             }
 
             int mode = SpellModeManager.GetCurrentMode(SpellType.Overdrive);
-            float staminaCost = level >= 75f ? 20f : 40f;
-            float healthCost = level >= 90f ? 0f : (level >= 75f ? 10f : 25f);
-            float radius = level >= 60f ? 15f : 10f;
+            float staminaCost = ModConfig.GetStaminaCost(SpellType.Overdrive, level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 75f) ? 20f : 40f);
+            float healthCost = ModConfig.GetHealthCost(SpellType.Overdrive,
+                level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 90f) ? 0f : (level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 75f) ? 10f : 25f));
+            float radius = ModConfig.GetRadius(SpellType.Overdrive, level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 60f) ? 15f : 10f);
 
             if (mode == 1) // Точечный разгон: расход ресурсов уменьшен вдвое
             {
@@ -3123,9 +3165,9 @@ namespace RunescapeMagicValheim
             }
 
             int maxItemsPerStation = 3;
-            if (level >= 90f) maxItemsPerStation = 9999;
-            else if (level >= 60f) maxItemsPerStation = 10;
-            else if (level >= 45f) maxItemsPerStation = 5;
+            if (level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 90f)) maxItemsPerStation = 9999;
+            else if (level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 60f)) maxItemsPerStation = 10;
+            else if (level >= ModConfig.ScaleMilestone(SpellType.Overdrive, 45f)) maxItemsPerStation = 5;
 
             if (!RunescapeMagicPlugin.HasResources(player, staminaCost, healthCost))
                 return;

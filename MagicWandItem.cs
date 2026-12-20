@@ -220,8 +220,8 @@ namespace RunescapeMagicValheim
                 ItemDrop.ItemData.SharedData shared = itemDrop.m_itemData.m_shared;
 
                 shared.m_itemType = ItemDrop.ItemData.ItemType.OneHandedWeapon;
-                shared.m_name = "Волшебная палочка";
-                shared.m_description = "<color=#ffd700>Бытовая магия</color>\nПКМ — выбор заклинания\nЛКМ — сотворение магии";
+                shared.m_name = ModLocalization.T("wand_name");
+                shared.m_description = ModLocalization.T("wand_desc");
                 shared.m_weight = 0.5f;
                 shared.m_maxQuality = 1;
                 shared.m_useDurability = false;
